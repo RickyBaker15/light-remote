@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeepSmile light remote</title>
+<meta name="claude:search" content="A remote control page for KeepSmile Bluetooth LED strip lights. Pick colours, brightness, scenes and built-in effects, type or say commands, sync to music, and set sleep and wake fades. A dark room at the top glows in the chosen colour. Without Bluetooth it runs as a preview.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<style>
+:root{--c:255,140,60;--lv:.8;--bg:#17131a;--panel:#231d27;--line:#4b4051;--ink:#f6eff3;--dim:#c3b6c2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0}
+h2{font-size:20px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 12px;max-width:68ch}.dim{color:var(--dim);font-size:15px}
+#room{position:relative;height:clamp(210px,36vh,340px);overflow:hidden;background:#2b2430}
+#room svg{position:absolute;inset:0;width:100%;height:100%}
+.glow{position:absolute;inset:0;opacity:var(--lv);background:linear-gradient(rgba(var(--c),.95),rgba(var(--c),.5) 32%,rgba(var(--c),.12) 85%)}
+.strip{position:absolute;top:0;left:0;right:0;height:14px;background:#0e0b10}
+.strip::after{content:"";position:absolute;inset:4px 0;opacity:max(.12,var(--lv));background:radial-gradient(circle,rgb(var(--c)) 0 3px,transparent 3.6px) 0 50%/20px 6px repeat-x;filter:brightness(1.4)}
+main{max-width:1160px;margin:auto;padding:20px max(16px,3vw) 48px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input:not([type=range]){font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 16px}
+button{cursor:pointer;font-weight:500}button:hover{border-color:var(--dim)}
+button.main,button[aria-pressed=true]{background:var(--ink);color:#17131a;border-color:var(--ink)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 44px;margin-top:26px}
+label{display:block;font-weight:500}label output{float:right;color:var(--dim);font-weight:400}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0 0 6px;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--t,#4b4051)}
+input[type=range]::-moz-range-track{height:16px;border-radius:8px;background:var(--t,#4b4051)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid #17131a}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #17131a}
+#hue{--t:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+#sat{--t:linear-gradient(90deg,#fff,hsl(var(--h),100%,50%))}
+#scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-bottom:12px}
+#scenes button{text-align:left;padding:10px 14px;display:flex;gap:10px;align-items:center}
+#scenes i{flex:none;width:20px;height:20px;border-radius:50%}
+#cmd{flex:1 1 200px}#msg{min-height:24px;margin-top:10px}
+#meter{height:16px;border-radius:8px;background:#4b4051;overflow:hidden;margin:12px 0}#meter i{display:block;height:100%;width:0;background:rgb(var(--c))}
+details{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-weight:700;font-size:20px;min-height:44px}
+pre{overflow-x:auto;background:#0e0b10;border-radius:10px;padding:14px;font-size:14px;min-height:60px;max-height:220px}
+#notice{background:#f3c9d6;color:#2a1019;border-radius:10px;padding:14px 16px;margin:14px 0}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="room" aria-hidden="true"><div class="glow"></div>
+<svg viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice"><g fill="#17131a"><rect y="306" width="1200" height="34"/><path d="M330 306v-84q0-24 24-24h34v-34q0-28 28-28h368q28 0 28 28v34h34q24 0 24 24v84z"/><path d="M930 306V120h8v186zM890 126l20-58h48l20 58z"/><path d="M190 306l-10-50h70l-10 50zM212 258q-52-40-46-92 40 34 48 88 2-70 34-104 14 60-26 108z"/></g><g fill="#2e2633"><path d="M392 198h198v50H392zM610 198h198v50H610z"/></g></svg>
+<div class="strip"></div></div>
+<main>
+<div class="top"><div><h1>Light remote</h1><div id="status" class="dim" role="status">Not connected</div></div>
+<div class="row"><button id="power" aria-pressed="true">Lights on</button><button id="connect" class="main">Connect lights</button></div></div>
+<div id="notice" hidden></div>
+<div class="grid">
+<section><h2>Colour</h2>
+<label for="hue">Colour</label><input id="hue" type="range" min="0" max="360">
+<label for="sat">White to full colour</label><input id="sat" type="range" min="0" max="100">
+<label for="bri">Brightness <output id="briO"></output></label><input id="bri" type="range" min="1" max="100"></section>
+<section><h2>Scenes</h2><div id="scenes"></div>
+<div class="row"><input id="sname" aria-label="Name for a new scene" placeholder="Name this look" maxlength="18" style="flex:1 1 140px"><button id="save">Save scene</button></div></section>
+<section><h2>Type it or say it</h2>
+<form id="form" class="row"><input id="cmd" aria-label="Command" placeholder="dim purple" autocomplete="off"><button>Go</button><button type="button" id="mic">Speak</button></form>
+<div id="msg" role="status">Try “warm white 40%”, “movie”, “brighter”, “sleep in 20 minutes” or “off”.</div></section>
+<section><h2>Music sync</h2><p class="dim">Listens through this device’s microphone. The sound stays on this device. Colours shift on the beat.</p>
+<div id="meter"><i></i></div>
+<div class="row"><button id="music" aria-pressed="false">Start music sync</button></div>
+<label for="sens" style="margin-top:12px">Sensitivity</label><input id="sens" type="range" min="1" max="10" value="5"></section>
+<section><h2>Built-in effects</h2>
+<label for="fx">Effect</label><select id="fx" style="width:100%;margin:6px 0 12px"></select>
+<label for="spd">Speed <output id="spdO"></output></label><input id="spd" type="range" min="0" max="100">
+<p class="dim">Strobe and flash effects blink fast. Avoid them around anyone sensitive to flashing light.</p></section>
+<section><h2>Sleep and wake</h2>
+<div class="row" style="margin-bottom:12px"><label for="smin">Fade off over</label><select id="smin"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="45">45 minutes</option></select><button id="sleep">Start sleep fade</button></div>
+<div class="row" style="margin-bottom:12px"><label for="wtime">Bright by</label><input id="wtime" type="time" value="07:00"><button id="wake">Set sunrise</button></div>
+<div id="tmsg" class="dim" role="status">Keep this page open and the device awake for these to run.</div><button id="cancel" hidden>Cancel timer</button></section>
+</div>
+<details><summary>Setup and troubleshooting</summary>
+<p>Close the KeepSmile app fully before connecting. The lights usually accept one connection at a time.</p>
+<div class="row" style="margin-bottom:14px"><label for="proto">Light type</label><select id="proto"><option value="auto">Detect automatically</option><option value="new">KS03~ (newer)</option><option value="old">KS03- (older)</option><option value="ks14">KS14~</option></select><button id="all">Search all Bluetooth devices</button></div>
+<label class="row" style="margin-bottom:14px"><input id="wide" type="checkbox" style="min-height:0;width:22px;height:22px">Full brightness still looks dim (KS03~ only)</label>
+<p class="dim">Keys: space for power, up and down for brightness, 1 to 9 for scenes, M for music.</p>
+<h2>Commands sent</h2><pre id="log">Nothing sent yet</pre></details>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
+const uu=s=>`0000${s}-0000-1000-8000-00805f9b34fb`;
+/* ---------- What each generation of KeepSmile controller understands ---------- */
+const B=(...a)=>Uint8Array.from(a);
+const R=[255,0,0],G=[0,255,0],Bl=[0,0,255],Y=[255,255,0],C=[0,255,255],P=[255,0,255],W=[255,255,255],S7=[R,G,Bl,Y,C,P,W],S3=[R,G,Bl];
+const NEWFX=[['Seven colour jump','j',S7],['Red, green, blue jump','j',S3],['Seven colour pulse','p',S7],['Red, green, blue pulse','p',S3],['Red pulse','p',[R]],['Green pulse','p',[G]],['Blue pulse','p',[Bl]],['Yellow pulse','p',[Y]],['Cyan pulse','p',[C]],['Purple pulse','p',[P]],['White pulse','p',[W]],['Red and green pulse','p',[R,G]],['Red and blue pulse','p',[R,Bl]],['Green and blue pulse','p',[G,Bl]],['Seven colour strobe','s',S7],['Red, green, blue strobe','s',S3],['Red strobe','s',[R]],['Green strobe','s',[G]],['Blue strobe','s',[Bl]],['Yellow strobe','s',[Y]],['Cyan strobe','s',[C]],['Purple strobe','s',[P]],['White strobe','s',[W]]].map((f,i)=>({id:128+i,n:f[0],k:f[1],c:f[2]}));
+const OLDFX=[['Seven colour jump','j',S7],['Three colour jump','j',S3],['Seven colour fade','p',S7],['Three colour fade','p',S3],['Flash','s',S7],['Auto','p',S7]].map((f,i)=>({id:128+i,n:f[0],k:f[1],c:f[2]}));
+const K14FX=[[1,'Breathe','p',[W]],[3,'Flash','s',[W]],[5,'Red, green, blue jump','j',S3],[6,'Rainbow jump','j',S7],[10,'Red, green, blue fade','p',S3],[15,'Rainbow fade','p',S7],[23,'Tail chase','j',S7],[28,'Comet','j',S7],[39,'Flow left','p',S7],[45,'Flow right','p',S7],[143,'Sparkle','s',[W]],[150,'Twinkle','p',[W]],[181,'Rainbow cycle','p',S7],[200,'Party mix','j',S7]].map(f=>({id:f[0],n:f[1],k:f[2],c:f[3]}));
+/* each function returns [slot, packet] pairs; a newer packet replaces an unsent one in the same slot */
+const PROTO={
+ new:{fx:NEWFX,power:on=>[['power',B(0x5b,on?0xf0:0x0f,0,0xb5)]],
+  color:(c,b)=>[['look',B(0x5a,0,1,...c,0,lvl(b),0,0xa5)]],
+  effect:(f,s,b)=>[['look',B(0x5c,0,f.id,s,lvl(b),0,0xc5)]]},
+ old:{fx:OLDFX,power:on=>[['power',on?B(0x7e,4,4,0xf0,1,1,0xff,0,0xef):B(0x7e,4,4,0x10,1,0,0xff,0,0xef)]],
+  color:(c,b)=>[['look',B(0x7e,7,5,3,...c,0,0xef)],['bright',B(0x7e,4,1,b,255,255,255,0,0xef)]],
+  effect:(f,s,b)=>[['look',B(0x7e,5,3,f.id,3,255,255,0,0xef)],['speed',B(0x7e,4,2,s,255,255,255,0,0xef)],['bright',B(0x7e,4,1,b,255,255,255,0,0xef)]]},
+ ks14:{fx:K14FX,power:on=>[['power',B(0xe3,0,on?0xf0:0x0f,255,255,255,255,255,0x3e)]],
+  color:(c,b)=>[['bright',B(0xe1,0,b,255,255,255,255,255,0x1e)],['look',B(0xe4,1,...c,255,255,255,0x4e)]],
+  effect:(f,s,b)=>[['bright',B(0xe1,0,Math.min(99,b),255,255,255,255,255,0x1e)],['look',B(0xe2,0,2,f.id,s,255,255,255,0x2e)]]}};
+const lvl=b=>$('wide').checked?clamp(b*2.55,1,255):b;
+/* ---------- State ---------- */
+let st={on:true,h:24,s:85,b:80,fx:'',spd:50,custom:[],proto:'auto',wide:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('light-remote')||'{}'))}catch{}
+const keep=()=>{try{localStorage.setItem('light-remote',JSON.stringify(st))}catch{}};
+let kind='new',dev=null,chr=null,timer=null,music=null,wanted=false;
+const hsl=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
+const rgb=()=>hsl(st.h,1,1-st.s/200);
+const curFx=()=>PROTO[kind].fx.find(f=>f.n===st.fx);
+/* ---------- Sending ---------- */
+const q=new Map();let busy=false;const lines=[];
+const put=ps=>{for(const[k,v]of ps){q.delete(k);q.set(k,v)}pump()};
+async function pump(){
+ if(busy)return;busy=true;
+ while(q.size){const[k,v]=q.entries().next().value;q.delete(k);
+  lines.unshift(`${chr?'sent   ':'preview'}  ${[...v].map(x=>x.toString(16).padStart(2,'0')).join(' ')}`);lines.length=Math.min(lines.length,40);$('log').textContent=lines.join('\n');
+  if(chr)try{chr.properties?.writeWithoutResponse&&chr.writeValueWithoutResponse?await chr.writeValueWithoutResponse(v):await chr.writeValue(v)}catch(e){status('The lights did not accept that: '+e.message)}
+  await new Promise(r=>setTimeout(r,60))}
+ busy=false}
+function look(){const f=curFx();q.delete('speed');put(f?PROTO[kind].effect(f,st.spd,st.b):PROTO[kind].color(rgb(),st.b))}
+function setPower(on){st.on=on;put(PROTO[kind].power(on));if(on)look();draw()}
+/* change something about the look, turning the lights on if needed */
+function set(o,manual=true){if(manual){stopMusic();stopTimer()}Object.assign(st,o);if(!st.on){st.on=true;put(PROTO[kind].power(true))}look();draw()}
+/* ---------- Connecting ---------- */
+const status=t=>$('status').textContent=t;
+const note=t=>{$('notice').hidden=!t;$('notice').textContent=t};
+const SVC=['afd0','fff0','ae00'],CHR={afd0:'afd1',fff0:'fff3',ae00:'ae01'};
+async function connect(all){
+ note('');
+ if(!navigator.bluetooth){note(why());return}
+ try{
+  dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:SVC.map(uu)}:{filters:[{namePrefix:'KS'},{namePrefix:'Keep'},{namePrefix:'Dazz'}],optionalServices:SVC.map(uu)});
+  dev.removeEventListener('gattserverdisconnected',lost);dev.addEventListener('gattserverdisconnected',lost);
+  wanted=true;await open_();
+ }catch(e){chr=null;draw();
+  if(e.name==='NotFoundError'){status('Not connected');note('No lights were picked. If yours were not listed, close the KeepSmile app, check the lights have power, then use “Search all Bluetooth devices” under Setup.')}
+  else{wanted=false;if(dev?.gatt.connected)dev.gatt.disconnect();status('Not connected');note('Could not connect: '+e.message+' Close the KeepSmile app fully and try again.')}}}
+async function open_(){
+ status('Connecting…');const srv=await dev.gatt.connect();let found=null,s16;
+ for(s16 of SVC){try{found=await(await srv.getPrimaryService(uu(s16))).getCharacteristic(uu(CHR[s16]));break}catch{}}
+ if(!found)throw Error('This device does not look like a KeepSmile light.');
+ const n=dev.name||'';
+ setKind(st.proto!=='auto'?st.proto:/^KS14/.test(n)?'ks14':s16==='fff0'?'old':'new');
+ chr=found;status('Connected to '+(n||'your lights'));
+ const known=st.proto!=='auto'||/^KS(03|14)/.test(n)&&s16!=='ae00';
+ note(known?'':`“${n}” is a model I have no confirmed commands for. Try a few colours; if nothing happens, change “Light type” under Setup.`);
+ put(PROTO[kind].power(st.on));if(st.on)look();draw()}
+async function lost(){chr=null;draw();if(!wanted)return status('Not connected');
+ for(const w of[500,2000,5000]){status('Connection lost. Reconnecting…');await new Promise(r=>setTimeout(r,w));if(!wanted)return;try{return await open_()}catch{}}
+ wanted=false;status('Connection lost');note('The lights stopped answering. Check they have power, then connect again.')}
+function why(){return /iPhone|iPad/.test(navigator.userAgent)?'This is a preview: Safari and Chrome on iPhone cannot reach Bluetooth lights from a web page. To control the lights, open this page’s web address in the free Bluefy browser. Here, everything works on the picture only.':'This is a preview: this browser cannot reach Bluetooth here. Open the downloaded file in Chrome or Edge on a computer with Bluetooth.'}
+function setKind(k){kind=k;$('fx').innerHTML='<option value="">None, steady colour</option>'+PROTO[k].fx.map(f=>`<option>${f.n}</option>`).join('');if(!curFx())st.fx=''}
+/* ---------- Scenes ---------- */
+const BASE=[['Warm white',32,45,80],['Reading',40,18,100],['Movie',250,95,18],['Sunset',16,100,70],['Ocean',192,100,65],['Forest',130,90,50],['Party',300,100,100,'Seven colour jump'],['Night light',12,100,6]].map(([n,h,s,b,fx=''])=>({n,h,s,b,fx}));
+const scenes=()=>[...BASE,...st.custom];
+function useScene(s){const f=s.fx&&(PROTO[kind].fx.find(x=>x.n===s.fx)||PROTO[kind].fx.find(x=>x.k==='j'));set({h:s.h,s:s.s,b:s.b,fx:f?f.n:''})}
+function drawScenes(){$('scenes').replaceChildren(...scenes().map(s=>{const b=document.createElement('button'),i=document.createElement('i');i.style.background=`rgb(${hsl(s.h,1,1-s.s/200)})`;b.append(i,s.n);b.onclick=()=>useScene(s);return b}))}
+$('save').onclick=()=>{const n=$('sname').value.trim();if(!n)return $('sname').focus();st.custom=[...st.custom.filter(c=>c.n.toLowerCase()!==n.toLowerCase()),{n,h:st.h,s:st.s,b:st.b,fx:st.fx}];$('sname').value='';keep();drawScenes()};
+/* ---------- Words ---------- */
+const WORDS={'warm white':[32,45],'cool white':[210,12],white:[0,0],red:[0,100],orange:[24,100],amber:[36,100],gold:[43,100],yellow:[56,100],lime:[85,100],green:[120,100],teal:[172,100],turquoise:[172,100],cyan:[185,100],blue:[235,100],navy:[235,100],purple:[275,100],violet:[270,100],lavender:[265,45],magenta:[300,100],pink:[330,75]};
+function say(raw){
+ const t=' '+raw.toLowerCase().replace(/per ?cent/g,'%').replace(/[.,!?]/g,' ').replace(/\s+/g,' ').trim()+' ',has=w=>t.includes(' '+w+' ');
+ const pct=t.match(/(\d{1,3}) ?%/),mins=t.match(/(\d{1,3}) ?min/);
+ if(has('sleep')||has('good night')||has('goodnight')){const m=clamp(mins?+mins[1]:20,1,180);startSleep(m);return`Fading off over ${m} minutes`}
+ if(has('off')&&has('music')||has('stop')){stopMusic();stopTimer();if(st.on)look();return'Stopped'}
+ if(has('off')){stopMusic();stopTimer();setPower(false);return'Lights off'}
+ if(has('music')){startMusic();return'Listening for music'}
+ const sc=[...scenes()].reverse().find(s=>has(s.n.toLowerCase()));
+ const w=Object.keys(WORDS).find(k=>has(k)),o={};
+ if(w){[o.h,o.s]=WORDS[w];o.fx=''}
+ if(pct)o.b=clamp(+pct[1],1,100);else if(has('brighter')||has('up'))o.b=clamp(st.b+20,1,100);else if(has('dimmer')||has('darker')||has('down'))o.b=clamp(st.b-20,1,100);else if(has('dim'))o.b=20;else if(has('bright')||has('full'))o.b=100;
+ if(sc&&(!w||sc.n.toLowerCase().includes(w))){useScene(sc);if(o.b)set({b:o.b});return sc.n}
+ if(Object.keys(o).length){set(o);return[w&&w[0].toUpperCase()+w.slice(1),`${st.b}% brightness`].filter(Boolean).join(', ')}
+ if(has('on')){setPower(true);return'Lights on'}
+ return`I did not understand “${raw}”. Try a colour, a scene name or a percentage.`}
+$('form').onsubmit=e=>{e.preventDefault();const v=$('cmd').value.trim();if(v){$('msg').textContent=say(v);$('cmd').value=''}};
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;
+$('mic').onclick=()=>{if(!SR)return $('msg').textContent='Speech is not available in this browser. Type the command instead, or use the dictation key on your keyboard.';
+ try{const r=new SR;r.lang=navigator.language||'en-US';let got=false;$('msg').textContent='Listening… (your browser may use its online speech service)';
+ r.onresult=e=>{got=true;const x=e.results[0][0].transcript;$('msg').textContent=`“${x}”: ${say(x)}`};r.onerror=e=>{got=true;$('msg').textContent=e.error==='not-allowed'?'The microphone is blocked for this page.':'I did not catch that. Try again.'};r.onend=()=>{if(!got)$('msg').textContent='I did not hear anything.'};r.start()}catch{$('msg').textContent='Speech could not start here. Type the command instead.'}};
+/* ---------- Music ---------- */
+async function startMusic(){
+ if(music)return;stopTimer();
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const ac=new AudioContext(),an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+  if(!st.on)setPower(true);st.fx='';look();
+  const d=new Uint8Array(an.frequencyBinCount),m={stream,ac,avg:.1,env:0,h:st.h,last:0};music=m;
+  m.t=setInterval(()=>{an.getByteFrequencyData(d);const n=Math.ceil(200/(ac.sampleRate/1024));let s=0;for(let i=1;i<=n;i++)s+=d[i];
+   const x=Math.min(1,s/n/255*(.5+$('sens').value/5)),now=performance.now();
+   if(x>m.avg*1.25&&x>.12&&now-m.last>350){m.h=(m.h+47)%360;m.last=now}
+   m.avg+=(x-m.avg)*.06;m.env=Math.max(x,m.env*.86);
+   const c=hsl(m.h,1,.5).map(v=>Math.round(v*(.12+.88*m.env)));
+   $('meter').firstChild.style.width=x*100+'%';paint(c,st.b/100);
+   if(!q.has('look'))put(PROTO[kind].color(c,st.b).filter(p=>p[0]==='look'))},80);draw();
+ }catch(e){$('msg').textContent='Music sync needs the microphone, and it is not available here.';$('music').textContent='Microphone not available'}}
+function stopMusic(){if(!music)return;clearInterval(music.t);music.stream.getTracks().forEach(t=>t.stop());music.ac.close();music=null;$('meter').firstChild.style.width=0;draw()}
+$('music').onclick=()=>{if(music){stopMusic();look()}else startMusic()};
+/* ---------- Timers: worked out from the clock, so a slowed tab still lands on time ---------- */
+let lock=null;const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function runTimer(text,step){stopTimer();$('tmsg').textContent=text+' Keep this page open and the device awake.';$('cancel').hidden=false;awake();let last='';
+ const go=()=>{const o=step(Date.now());if(!o)return;if(o==='off'){stopTimer();setPower(false);return}const k=JSON.stringify(o);if(k!==last){last=k;set(o,false)}if(o.done)stopTimer()};timer=setInterval(go,1000);go()}
+function stopTimer(){if(!timer)return;clearInterval(timer);timer=null;lock?.release?.();lock=null;$('tmsg').textContent='No timer running.';$('cancel').hidden=true}
+function startSleep(m){stopMusic();const a=Date.now(),b0=st.b;if(!st.on)return void($('tmsg').textContent='The lights are already off.');runTimer(`Lights off at ${hm(a+m*6e4)}.`,n=>{const p=(n-a)/(m*6e4);return p>=1?'off':{b:clamp(b0*(1-p),1,100)}})}
+function startWake(v){const[h,m]=v.split(':').map(Number),e=new Date;e.setHours(h,m,0,0);if(e<=Date.now())e.setDate(e.getDate()+1);const end=+e,len=Math.min(20*6e4,end-Date.now()),a=end-len;stopMusic();
+ runTimer(`Sunrise starts at ${hm(a)}, full brightness at ${hm(end)}.`,n=>{if(n<a)return null;const p=Math.min(1,(n-a)/len);return{h:Math.round(8+26*p),s:Math.round(100-60*p),b:clamp(100*p,1,100),fx:'',...(p>=1&&{done:true})}})}
+$('sleep').onclick=()=>startSleep(+$('smin').value);$('wake').onclick=()=>$('wtime').value&&startWake($('wtime').value);$('cancel').onclick=stopTimer;
+/* ---------- Drawing ---------- */
+const root=document.documentElement.style,still=matchMedia('(prefers-reduced-motion:reduce)');
+function paint(c,l){root.setProperty('--c',c.join());root.setProperty('--lv',st.on?.08+.92*l**.6:0)}
+function draw(){for(const[i,k]of[['hue','h'],['sat','s'],['bri','b'],['spd','spd']])if(+$(i).value!==st[k])$(i).value=st[k];
+ root.setProperty('--h',st.h);$('briO').textContent=st.b+'%';$('spdO').textContent=st.spd+'%';$('fx').value=st.fx;$('spd').disabled=!st.fx;
+ $('power').textContent=st.on?'Lights on':'Lights off';$('power').setAttribute('aria-pressed',st.on);
+ $('music').textContent=music?'Stop music sync':'Start music sync';$('music').setAttribute('aria-pressed',!!music);
+ $('connect').textContent=chr?'Disconnect':'Connect lights';if(!music)paint(rgb(),st.b/100);keep()}
+/* the picture only: a slow stand-in for the effect the lights run by themselves */
+setInterval(()=>{const f=curFx();if(!f||music||!st.on)return;if(still.matches)return paint(f.c[0],st.b/100);const per=3200-24*st.spd,t=performance.now()/per,c=f.c[Math.floor(t)%f.c.length],p=t%1;paint(c,st.b/100*(f.k==='j'?1:.15+.85*Math.sin(p*Math.PI)))},50);
+/* ---------- Controls ---------- */
+$('hue').oninput=e=>set({h:+e.target.value,fx:'',...(st.s<5&&{s:100})});$('sat').oninput=e=>set({s:+e.target.value,fx:''});$('bri').oninput=e=>set({b:+e.target.value});
+$('spd').oninput=e=>set({spd:+e.target.value});$('fx').onchange=e=>set({fx:e.target.value});
+$('power').onclick=()=>{stopMusic();stopTimer();setPower(!st.on)};
+$('connect').onclick=()=>{if(chr){wanted=false;dev.gatt.disconnect()}else connect(false)};$('all').onclick=()=>connect(true);
+$('proto').onchange=e=>{st.proto=e.target.value;if(st.proto!=='auto')setKind(st.proto);look();draw()};
+$('wide').onchange=e=>{st.wide=e.target.checked;look();draw()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName))return;const k=e.key;
+ if(k===' ')$('power').click();else if(k==='ArrowUp'||k==='ArrowDown')set({b:clamp(st.b+(k==='ArrowUp'?5:-5),1,100)});else if(/^[1-9]$/.test(k)&&scenes()[k-1])useScene(scenes()[k-1]);else if(k.toLowerCase()==='m')$('music').click();else return;e.preventDefault()});
+$('proto').value=st.proto;$('wide').checked=st.wide;
+setKind(st.proto==='auto'?'new':st.proto);drawScenes();draw();
+if(!navigator.bluetooth)note(why());
+}
+</script>
+</body>
+</html>
